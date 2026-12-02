@@ -4,6 +4,7 @@ import com.snake25d.audio.SoundEngineTest;
 import com.snake25d.engine.GameEngineTest;
 import com.snake25d.map.MapMechanicsTest;
 import com.snake25d.model.CoreModelTest;
+import com.snake25d.render.RenderSmokeTest;
 import com.snake25d.storage.HighScoreStoreTest;
 
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ public final class TestRunner {
         runSuite("GameEngineTest", GameEngineTest::runAll);
         runSuite("HighScoreStoreTest", HighScoreStoreTest::runAll);
         runSuite("SoundEngineTest", SoundEngineTest::runAll);
+        runSuite("RenderSmokeTest", RenderSmokeTest::runAll);
 
         System.out.println();
         System.out.println("========================================");
