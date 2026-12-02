@@ -1,5 +1,6 @@
 package com.snake25d;
 
+import com.snake25d.engine.GameEngineTest;
 import com.snake25d.map.MapMechanicsTest;
 import com.snake25d.model.CoreModelTest;
 
@@ -18,6 +19,7 @@ public final class TestRunner {
     public static void main(String[] args) {
         runSuite("CoreModelTest", CoreModelTest::runAll);
         runSuite("MapMechanicsTest", MapMechanicsTest::runAll);
+        runSuite("GameEngineTest", GameEngineTest::runAll);
 
         System.out.println();
         System.out.println("========================================");
