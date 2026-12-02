@@ -20,6 +20,7 @@ import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -82,6 +83,7 @@ public final class GamePanel extends JPanel {
     }
 
     public void stopLoop() {
+        persistCurrentScore();
         if (loopTimer.isRunning()) {
             loopTimer.stop();
         }
@@ -126,6 +128,7 @@ public final class GamePanel extends JPanel {
         }
 
         if (keyCode == KeyEvent.VK_ESCAPE) {
+            persistCurrentScore();
             engine.returnToMenu();
             soundEngine.play(SoundEffect.UI_CLICK);
             repaint();
@@ -159,7 +162,7 @@ public final class GamePanel extends JPanel {
                 }
             }
         } else if (status == GameStatus.GAME_OVER || status == GameStatus.VICTORY) {
-            if (keyCode == KeyEvent.VK_R || keyCode == KeyEvent.VK_ENTER || keyCode == KeyEvent.VK_SPACE) {
+            if (keyCode == KeyEvent.VK_R || keyCode == KeyEvent.VK_ENTER) {
                 restartCurrentGame();
             }
         }
@@ -210,10 +213,17 @@ public final class GamePanel extends JPanel {
     }
 
     private void restartCurrentGame() {
+        persistCurrentScore();
         isNewRecord = false;
         engine.restart();
         soundEngine.play(SoundEffect.UI_CLICK);
         repaint();
+    }
+
+    private void persistCurrentScore() {
+        if (engine.score() > 0 && scoreStore.recordScore(engine.map().id(), engine.score())) {
+            isNewRecord = true;
+        }
     }
 
     private void onFrameTick() {
@@ -233,15 +243,21 @@ public final class GamePanel extends JPanel {
     private void handleEngineEvents(List<GameEvent> events) {
         for (GameEvent event : events) {
             switch (event) {
-                case FOOD_EATEN -> soundEngine.play(SoundEffect.EAT_REGULAR);
-                case BONUS_EATEN -> soundEngine.play(SoundEffect.EAT_BONUS);
+                case FOOD_EATEN -> {
+                    persistCurrentScore();
+                    soundEngine.play(SoundEffect.EAT_REGULAR);
+                }
+                case BONUS_EATEN -> {
+                    persistCurrentScore();
+                    soundEngine.play(SoundEffect.EAT_BONUS);
+                }
                 case PORTAL_USED -> soundEngine.play(SoundEffect.PORTAL);
                 case GAME_OVER -> {
-                    isNewRecord = scoreStore.recordScore(engine.map().id(), engine.score());
+                    persistCurrentScore();
                     soundEngine.play(SoundEffect.GAME_OVER);
                 }
                 case VICTORY -> {
-                    isNewRecord = scoreStore.recordScore(engine.map().id(), engine.score());
+                    persistCurrentScore();
                     soundEngine.play(SoundEffect.VICTORY);
                 }
                 case ICE_BOOST -> {
@@ -276,7 +292,10 @@ public final class GamePanel extends JPanel {
     private void installMouseListeners() {
         MouseAdapter mouseAdapter = new MouseAdapter() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void mousePressed(MouseEvent e) {
+                if (!SwingUtilities.isLeftMouseButton(e)) {
+                    return;
+                }
                 Point pt = UiLayoutCapture.toLogicalPoint(e.getPoint(), getWidth(), getHeight());
                 handleLogicalClick(pt, e.getClickCount());
                 requestFocusInWindow();
@@ -345,6 +364,7 @@ public final class GamePanel extends JPanel {
                     restartCurrentGame();
                 }
             } else if (layoutCapture.overlaySecondaryButton().contains(pt)) {
+                persistCurrentScore();
                 engine.returnToMenu();
                 soundEngine.play(SoundEffect.UI_CLICK);
                 repaint();

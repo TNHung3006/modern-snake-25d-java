@@ -145,23 +145,28 @@ public final class GameEngine {
             if (destination.isPresent()) {
                 resolvedHead = destination.get();
                 teleportedThisTick = true;
-                events.add(GameEvent.PORTAL_USED);
-                particles.emitBurst(candidate.x() + 0.5, candidate.y() + 0.5, map.theme().accent(), 10, 3.2);
-                particles.emitBurst(resolvedHead.x() + 0.5, resolvedHead.y() + 0.5, map.theme().accent(), 14, 3.8);
             }
         }
-        justTeleported = teleportedThisTick;
 
         boolean ateRegular = regularFood != null && regularFood.position().equals(resolvedHead);
         boolean ateBonus = bonusFood != null && bonusFood.position().equals(resolvedHead);
         boolean willGrow = ateRegular || ateBonus;
 
-        boolean selfHit = willGrow
+        boolean entryHit = !candidate.equals(resolvedHead)
+                && (willGrow ? snake.occupies(candidate) : snake.occupiesExcludingTail(candidate));
+        boolean exitHit = willGrow
                 ? snake.occupies(resolvedHead)
                 : snake.occupiesExcludingTail(resolvedHead);
-        if (selfHit) {
+        if (entryHit || exitHit) {
             triggerGameOver(events);
             return events;
+        }
+
+        justTeleported = teleportedThisTick;
+        if (teleportedThisTick) {
+            events.add(GameEvent.PORTAL_USED);
+            particles.emitBurst(candidate.x() + 0.5, candidate.y() + 0.5, map.theme().accent(), 10, 3.2);
+            particles.emitBurst(resolvedHead.x() + 0.5, resolvedHead.y() + 0.5, map.theme().accent(), 14, 3.8);
         }
 
         snake.advance(resolvedHead, willGrow);
@@ -293,7 +298,7 @@ public final class GameEngine {
     }
 
     public double interpolationAlpha() {
-        if (status != GameStatus.PLAYING) {
+        if (status != GameStatus.PLAYING && status != GameStatus.PAUSED) {
             return 1.0;
         }
         double tickDuration = 1.0 / effectiveCellsPerSecond();

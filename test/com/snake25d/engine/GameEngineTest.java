@@ -28,6 +28,8 @@ public final class GameEngineTest {
         TestRunner.test("testPortalSuppressesRetriggerAndDetectsBlockedExit", GameEngineTest::testPortalSuppressesRetriggerAndDetectsBlockedExit);
         TestRunner.test("testLargeFrameDeltaClampedToPreventUnfairJumps", GameEngineTest::testLargeFrameDeltaClampedToPreventUnfairJumps);
         TestRunner.test("testBoardFullTriggersVictory", GameEngineTest::testBoardFullTriggersVictory);
+        TestRunner.test("testPortalEntryBodyCollisionAndNoPrematurePortalEvent", GameEngineTest::testPortalEntryBodyCollisionAndNoPrematurePortalEvent);
+        TestRunner.test("testPausePreservesInterpolationAlpha", GameEngineTest::testPausePreservesInterpolationAlpha);
     }
 
     private static void testRapidUturnBurstQueuesAtMostTwoValidTurns() {
@@ -285,6 +287,59 @@ public final class GameEngineTest {
         List<GameEvent> events = engine.stepTick();
         TestRunner.assertEquals(GameStatus.VICTORY, engine.status(), "filling all walkable tiles -> VICTORY");
         TestRunner.assertTrue(events.contains(GameEvent.VICTORY), "emits VICTORY event");
+    }
+
+    private static void testPortalEntryBodyCollisionAndNoPrematurePortalEvent() {
+        // Case 1: Entry portal A(2,1) is occupied by snake's own non-tail body segment; head(1,1) heading RIGHT into A
+        GameMap entryBlockedMap = GameMap.fromAscii(
+                "test_portal_entry_blocked", "EntryBlocked", "EntryBlocked", "EntryBlocked", false,
+                MapRegistry.byId("portal_temple").theme(),
+                List.of(new GridPoint(1, 1), new GridPoint(1, 2), new GridPoint(2, 2), new GridPoint(2, 1), new GridPoint(3, 1)),
+                Direction.RIGHT,
+                new String[]{
+                        "......",
+                        "..A...",
+                        "......",
+                        "....B."
+                }
+        );
+        GameEngine entryEngine = new GameEngine(entryBlockedMap, SpeedPreset.STANDARD, new Random(20));
+        entryEngine.startGame(entryBlockedMap, SpeedPreset.STANDARD);
+        entryEngine.setFoodForTest(new Food(new GridPoint(5, 0), Food.Kind.REGULAR, 0.0), null);
+        List<GameEvent> entryEvents = entryEngine.stepTick();
+        TestRunner.assertEquals(GameStatus.GAME_OVER, entryEngine.status(), "entry portal occupied by own body -> GAME_OVER");
+        TestRunner.assertFalse(entryEvents.contains(GameEvent.PORTAL_USED), "blocked entry portal must not emit PORTAL_USED");
+
+        // Case 2: Exit portal B(2,2) is occupied by own body -> must emit GAME_OVER without PORTAL_USED
+        GameMap exitBlockedMap = GameMap.fromAscii(
+                "test_portal_exit_blocked", "ExitBlocked", "ExitBlocked", "ExitBlocked", false,
+                MapRegistry.byId("portal_temple").theme(),
+                List.of(new GridPoint(2, 1), new GridPoint(2, 2), new GridPoint(1, 2), new GridPoint(0, 2)),
+                Direction.RIGHT,
+                new String[]{
+                        "......",
+                        "...A..",
+                        "..B...",
+                        "......"
+                }
+        );
+        GameEngine exitEngine = new GameEngine(exitBlockedMap, SpeedPreset.STANDARD, new Random(21));
+        exitEngine.startGame(exitBlockedMap, SpeedPreset.STANDARD);
+        exitEngine.setFoodForTest(new Food(new GridPoint(5, 3), Food.Kind.REGULAR, 0.0), null);
+        List<GameEvent> exitEvents = exitEngine.stepTick();
+        TestRunner.assertEquals(GameStatus.GAME_OVER, exitEngine.status(), "blocked exit portal -> GAME_OVER");
+        TestRunner.assertFalse(exitEvents.contains(GameEvent.PORTAL_USED), "blocked exit portal must not emit PORTAL_USED");
+    }
+
+    private static void testPausePreservesInterpolationAlpha() {
+        GameEngine engine = new GameEngine(MapRegistry.byId("classic_meadow"), SpeedPreset.RELAXED, new Random(22));
+        engine.startGame(MapRegistry.byId("classic_meadow"), SpeedPreset.RELAXED);
+        engine.advanceTime(0.09); // ~half of 0.1818s tick
+        double alphaBeforePause = engine.interpolationAlpha();
+        TestRunner.assertTrue(alphaBeforePause > 0.3 && alphaBeforePause < 0.7, "mid-tick alpha before pause");
+
+        engine.togglePause();
+        TestRunner.assertNear(alphaBeforePause, engine.interpolationAlpha(), 1e-6, "PAUSED preserves exact interpolationAlpha");
     }
 
     private static String[] blankRows(int width, int height) {

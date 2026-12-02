@@ -93,10 +93,9 @@ public final class SoundEngine {
         for (int i = 0; i < totalSamples; i++) {
             double t = (double) i / totalSamples;
             double freq = startHz + (endHz - startHz) * t;
-            double env = Math.sin(Math.PI * Math.min(1.0, t / 0.12)) * (1.0 - t * 0.85);
-            if (t > 0.12) {
-                env = 1.0 - ((t - 0.12) / 0.88);
-            }
+            double env = (t <= 0.12)
+                    ? Math.sin(Math.PI * 0.5 * (t / 0.12))
+                    : 1.0 - ((t - 0.12) / 0.88);
             phase += 2.0 * Math.PI * freq / SAMPLE_RATE;
             double sample = Math.sin(phase) * volume * Math.max(0.0, env);
             writeShortLE(data, i * 2, (short) (sample * Short.MAX_VALUE));

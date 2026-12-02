@@ -9,6 +9,7 @@ public final class SoundEngineTest {
     public static void runAll() {
         TestRunner.test("testSynthesizePcmGeneratesValidAudioForAllEffects", SoundEngineTest::testSynthesizePcmGeneratesValidAudioForAllEffects);
         TestRunner.test("testMuteToggleAndSafePlay", SoundEngineTest::testMuteToggleAndSafePlay);
+        TestRunner.test("testSweepEnvelopeHasNoDiscontinuityClick", SoundEngineTest::testSweepEnvelopeHasNoDiscontinuityClick);
     }
 
     private static void testSynthesizePcmGeneratesValidAudioForAllEffects() {
@@ -29,5 +30,25 @@ public final class SoundEngineTest {
         engine.setMuted(false);
         TestRunner.assertFalse(engine.isMuted(), "unmuted after setMuted(false)");
         engine.play(SoundEffect.UI_CLICK);
+    }
+
+    private static void testSweepEnvelopeHasNoDiscontinuityClick() {
+        byte[] pcm = SoundEngine.synthesizePcm(SoundEffect.GAME_OVER);
+        int totalSamples = pcm.length / 2;
+        int boundary = (int) (totalSamples * 0.12);
+        int window = 120; // ~2.7ms window on each side of the attack/decay boundary
+
+        int peakBefore = 0;
+        for (int i = Math.max(0, boundary - window); i < boundary; i++) {
+            int s = Math.abs((short) ((pcm[i * 2] & 0xFF) | (pcm[i * 2 + 1] << 8)));
+            peakBefore = Math.max(peakBefore, s);
+        }
+        int peakAfter = 0;
+        for (int i = boundary; i < Math.min(totalSamples, boundary + window); i++) {
+            int s = Math.abs((short) ((pcm[i * 2] & 0xFF) | (pcm[i * 2 + 1] << 8)));
+            peakAfter = Math.max(peakAfter, s);
+        }
+        TestRunner.assertTrue(peakBefore > peakAfter * 0.75,
+                "attack envelope must meet decay smoothly at t=0.12 without dipping to zero (before=" + peakBefore + ", after=" + peakAfter + ")");
     }
 }
