@@ -6,6 +6,7 @@ import com.snake25d.map.MapMechanicsTest;
 import com.snake25d.model.CoreModelTest;
 import com.snake25d.render.RenderSmokeTest;
 import com.snake25d.storage.HighScoreStoreTest;
+import com.snake25d.ui.GamePanelWiringTest;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,7 @@ public final class TestRunner {
         runSuite("HighScoreStoreTest", HighScoreStoreTest::runAll);
         runSuite("SoundEngineTest", SoundEngineTest::runAll);
         runSuite("RenderSmokeTest", RenderSmokeTest::runAll);
+        runSuite("GamePanelWiringTest", GamePanelWiringTest::runAll);
 
         System.out.println();
         System.out.println("========================================");
